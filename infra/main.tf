@@ -86,6 +86,10 @@ resource "azurerm_linux_virtual_machine" "vm" {
   size                = var.vm_size
   admin_username      = var.admin_username
   custom_data         = filebase64("${path.module}/cloud-init.yaml")
+
+  lifecycle {
+    ignore_changes = [custom_data]
+  }
   network_interface_ids = [
     azurerm_network_interface.nic.id,
   ]
@@ -107,3 +111,4 @@ resource "azurerm_linux_virtual_machine" "vm" {
     version   = "latest"
   }
 }
+

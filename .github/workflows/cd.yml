@@ -1,0 +1,92 @@
+﻿name: Continuous Deployment (CD) & Drift Audit
+
+on:
+  workflow_run:
+    workflows: ["Continuous Integration (CI)"]
+    branches: ["main", "master"]
+    types: [completed]
+  workflow_dispatch:
+
+jobs:
+  audit-infrastructure:
+    name: Reconciler Pattern - Drift Audit
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
+    defaults:
+      run:
+        working-directory: ./infra
+    env:
+      ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+      ARM_CLIENT_SECRET: ${{ secrets.ARM_CLIENT_SECRET }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+      ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Configurar Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.0
+          terraform_wrapper: false
+
+      - name: Inicializar Terraform (Backend Remoto)
+        run: terraform init
+
+      - name: Auditar Deriva de Infraestructura (Reconciler Pattern)
+        run: |
+          set +e
+          terraform plan -detailed-exitcode -no-color
+          EXIT_CODE=$?
+          if [ $EXIT_CODE -eq 2 ]; then
+            echo "::error::DRIFT DETECTADO: La infraestructura en Azure difiere del estado declarado en Terraform. Despliegue detenido."
+            exit 1
+          elif [ $EXIT_CODE -eq 1 ]; then
+            echo "::error::Error ejecutando terraform plan."
+            exit 1
+          fi
+          echo "Infraestructura verificada y sincronizada (Exit Code 0)."
+
+      - name: Obtener IP pública de la VM
+        id: tf_output
+        run: echo "vm_ip=$(terraform output -raw public_ip_address)" >> $GITHUB_OUTPUT
+
+    outputs:
+      vm_ip: ${{ steps.tf_output.outputs.vm_ip }}
+
+  deploy-containers:
+    name: Deploy Containers to Azure (Rolling Update)
+    needs: audit-infrastructure
+    runs-on: ubuntu-latest
+    env:
+      VM_IP: ${{ needs.audit-infrastructure.outputs.vm_ip }}
+
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Copiar compose.prod.yaml a la VM
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ env.VM_IP }}
+          username: azureuser
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: "compose.prod.yaml"
+          target: "/home/azureuser/scentcraft"
+
+      - name: Pull desde GHCR y Rolling Update por SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ env.VM_IP }}
+          username: azureuser
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            cd /home/azureuser/scentcraft
+            REPO_LOWER=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+            echo "REPO_LOWER=$REPO_LOWER" > .env
+            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+            docker compose -f compose.prod.yaml pull
+            docker compose -f compose.prod.yaml up -d --remove-orphans
+            docker image prune -f
+            docker compose -f compose.prod.yaml ps

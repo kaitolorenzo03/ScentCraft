@@ -55,7 +55,7 @@ resource "azurerm_network_security_group" "nsg" {
     access                     = "Allow"
     protocol                   = "Tcp"
     source_port_range          = "*"
-    destination_port_range     = "8000"
+    destination_port_range     = "8000-8002"
     source_address_prefix      = "*"
     destination_address_prefix = "*"
   }
@@ -85,6 +85,7 @@ resource "azurerm_linux_virtual_machine" "vm" {
   location            = azurerm_resource_group.rg.location
   size                = var.vm_size
   admin_username      = var.admin_username
+  custom_data         = filebase64("${path.module}/cloud-init.yaml")
   network_interface_ids = [
     azurerm_network_interface.nic.id,
   ]

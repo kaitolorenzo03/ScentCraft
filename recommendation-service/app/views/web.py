@@ -49,7 +49,7 @@ async def recommendation_ui():
                 const select = document.getElementById('perfume-select');
                 try {
                     // Consulta la API de catálogo en vivo apuntando a localhost:8000
-                    const res = await fetch('http://localhost:8000/api/v1/perfumes');
+                    const res = await fetch(`http://${window.location.hostname}:8000/api/v1/perfumes`);
                     if (!res.ok) throw new Error("Error al obtener catálogo");
                     const perfumes = await res.json();
 

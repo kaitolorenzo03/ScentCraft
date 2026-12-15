@@ -248,7 +248,7 @@ async def user_ui():
                 const select = document.getElementById('catalog-select');
                 try {
                     // ✅ CORREGIDO: Apunta a localhost en vez de 127.0.0.1
-                    const res = await fetch('http://localhost:8000/api/v1/perfumes');
+                    const res = await fetch(`http://${window.location.hostname}:8000/api/v1/perfumes`);
                     if (!res.ok) throw new Error("Error al obtener catálogo");
                     catalogCache = await res.json();
 

@@ -213,8 +213,8 @@ El despliegue hacia **Microsoft Azure** (región `spaincentral`) se orquesta de 
 
 ### 3. Evidencias de Ejecución
 * **Pipeline de CD y Auditoría de Deriva superada:**
-  ![CD Success](docs/images/hito4-cd-success.png)
+  ![CD Success](docs/img/hito4-cd-success.png)
 * **Servicio de Catálogo operativo en Azure (`spaincentral`):**
-  ![API Live](docs/images/hito4-api-live.png)
+  ![API Live](docs/img/hito4-api-live.png)
 * **Gestión de secretos en GitHub Actions:**
-  ![GitHub Secrets](docs/images/5_secretos_github.png)
+  ![GitHub Secrets](docs/img/5_secretos_github.png)

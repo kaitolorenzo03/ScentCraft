@@ -196,25 +196,31 @@ La infraestructura en la nube de **ScentCraft** se ha definido y gestionado de f
   ![Destrucción de recursos](docs/img/Destroy.png)
 
 
-## Hito 4:
+## Hito 4: Despliegue Continuo (CD), Auditoría de Deriva y Seguridad
 
-## Despliegue Continuo (CD), Auditoría de Deriva y Seguridad
+### 1. Infraestructura como Código (IaC) y Arquitectura Cloud
+La infraestructura en **Microsoft Azure** (región `spaincentral`) se define de forma declarativa mediante **Terraform** (`infra/main.tf`), permitiendo provisionar y destruir el entorno completo de manera reproducible:
 
-### 1. Arquitectura de Despliegue Automatizado
-El despliegue hacia **Microsoft Azure** (región `spaincentral`) se orquesta de forma declarativa y automatizada mediante **Terraform** y **GitHub Actions** (`.github/workflows/cd.yml`):
+- **Topología de Red y Cómputo:** Despliegue de un grupo de recursos dedicado (`rg-scentcraft-infra`), red virtual (`10.0.0.0/16`), subred (`10.0.1.0/24`), dirección IP pública estática (`Standard`) y máquina virtual Ubuntu 24.04 LTS (`Standard_B2ats_v2`) provisionada automáticamente mediante `cloud-init.yaml` (instalación desatendida de Docker Engine y Docker Compose).
+- **Estado Remoto y Bloqueo (*Remote State & Locking*):** El fichero `scentcraft-backend.tfstate` se almacena de forma centralizada en un contenedor de **Azure Blob Storage** (`rg-scentcraft-tfstate`), garantizando sincronización y bloqueo de concurrencia entre el entorno local y los runners de GitHub Actions.
+- **Adaptación Multi-Servicio en la Nube:** Para permitir que las vistas web integradas (`web_router`) y las APIs de los tres microservicios (`:8000`, `:8001`, `:8002`) interactúen directamente desde el navegador sobre la IP pública de Azure sin depender de `localhost`, se configuró **`CORSMiddleware`** en todos los servicios FastAPI y resolución dinámica de *endpoints* mediante `window.location.hostname`.
 
-* **Patrón Reconciliador (*Drift Audit*):** Antes de aplicar cualquier actualización sobre los contenedores, el pipeline ejecuta `terraform plan -detailed-exitcode` contra el estado remoto almacenado en Azure Storage. Si detecta cambios manuales no declarados en el código (`exit code 2`), el flujo aborta inmediatamente el despliegue para evitar inconsistencias de configuración.
-* **Actualización Continua (*Rolling Update*):** Superada la auditoría, el runner establece conexión segura vía SSH/SCP con la máquina virtual (`Standard_B2ats_v2`), descarga las imágenes verificadas desde **GitHub Container Registry (GHCR)** y actualiza los tres microservicios (`catalog-service`, `recommendation-service` y `user-service`) mediante `compose.prod.yaml`.
+### 2. Pipeline de Despliegue Automatizado (CD) y Patrón Reconciliador
+El flujo de entrega continua definido en `.github/workflows/cd.yml` se activa automáticamente tras superar el pipeline de CI (`workflow_run`) o bajo demanda (`workflow_dispatch`):
 
-### 2. Seguridad, Privacidad y Cumplimiento Normativo (RGPD)
-* **Soberanía del Dato (RGPD):** Toda la infraestructura y los datos persistidos se alojan exclusivamente en la región **`spaincentral` (Madrid, España)**, garantizando el cumplimiento del Reglamento General de Protección de Datos dentro del Espacio Económico Europeo.
-* **Principio de Mínimo Privilegio y Gestión de Secretos:** Ninguna credencial, clave privada ni identificador de suscripción reside en el repositorio. La autenticación frente a Azure se realiza mediante un *Service Principal* con permisos acotados únicamente al grupo de recursos del proyecto, inyectando las variables (`ARM_*` y `SSH_PRIVATE_KEY`) a través de **GitHub Encrypted Secrets**.
-* **Aislamiento de Red:** El *Network Security Group* (`nsg-scentcraft`) restringe el tráfico entrante exclusivamente al puerto `22` (administración SSH mediante clave asimétrica, con autenticación por contraseña deshabilitada) y al rango `8000-8002` para las APIs REST.
+- **Patrón Reconciliador (*Drift Audit*):** Antes de aplicar cualquier actualización sobre los contenedores, el pipeline ejecuta `terraform plan -detailed-exitcode` contra el estado remoto en Azure Storage. Si detecta cambios manuales no declarados en el código (`exit code 2`), el flujo aborta inmediatamente el despliegue para evitar deriva de configuración (*configuration drift*).
+- **Actualización Continua (*Rolling Update*):** Superada la auditoría, el runner establece conexión segura vía SSH/SCP con la máquina virtual, transfiere `compose.prod.yaml`, descarga las imágenes verificadas desde **GitHub Container Registry (GHCR)** y actualiza los tres microservicios (`catalog-service`, `recommendation-service` y `user-service`) sin interrupción manual.
 
-### 3. Evidencias de Ejecución
-* **Pipeline de CD y Auditoría de Deriva superada:**
-  ![CD Success](docs/img/hito4-cd-success.png)
-* **Servicio de Catálogo operativo en Azure (`spaincentral`):**
-  ![API Live](docs/img/hito4-api-live.png)
-* **Gestión de secretos en GitHub Actions:**
-  ![GitHub Secrets](docs/img/5_secretos_github.png)
+### 3. Seguridad, Privacidad (RGPD) y Optimización de Costes (FinOps)
+- **Soberanía del Dato (RGPD):** Toda la infraestructura y los datos persistidos se alojan exclusivamente en la región **`spaincentral` (Madrid, España)**, garantizando el cumplimiento del Reglamento General de Protección de Datos dentro del Espacio Económico Europeo.
+- **Gestión de Secretos y Autenticación:** Ninguna credencial, clave privada ni identificador de suscripción reside en el repositorio. La autenticación frente a Azure se realiza mediante un *Service Principal* (`ARM_CLIENT_ID`, `ARM_CLIENT_SECRET`, `ARM_SUBSCRIPTION_ID`, `ARM_TENANT_ID`), inyectando además `AZURE_SSH_PRIVATE_KEY` y `GHCR_PAT` a través de **GitHub Encrypted Secrets**.
+- **Aislamiento de Red:** El *Network Security Group* (`nsg-scentcraft`) restringe el tráfico entrante exclusivamente al puerto `22` (administración SSH mediante clave asimétrica, con autenticación por contraseña deshabilitada) y al rango `8000-8002` para las APIs REST y vistas web.
+- **Estrategia FinOps (Ciclo Bajo Demanda):** Para optimizar el consumo de crédito en Azure, la infraestructura se despliega exclusivamente durante las ventanas de validación y demostración (`terraform apply`) y se desmantela por completo al finalizar (`terraform destroy`), manteniendo las imágenes listas en GHCR para futuros redespliegues en menos de dos minutos.
+
+### 4. Operación y Despliegue en la Nube
+Para levantar el entorno completo en Azure y ejecutar la aplicación en producción:
+
+1. **Provisionar infraestructura en Azure:**
+   ```bash
+   cd infra
+   terraform apply -auto-approve

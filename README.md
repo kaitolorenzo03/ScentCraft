@@ -224,3 +224,10 @@ Para levantar el entorno completo en Azure y ejecutar la aplicación en producci
    ```bash
    cd infra
    terraform apply -auto-approve
+### 5. Evidencias de Ejecución
+- **Pipeline de CD y Auditoría de Deriva superada:**
+  ![CD Success](docs/img/hito4-cd-success.png)
+- **Servicio de Catálogo operativo en Azure (`spaincentral`):**
+  ![API Live](docs/img/hito4-api-live.png)
+- **Gestión de secretos en GitHub Actions:**
+  ![GitHub Secrets](docs/img/5_secretos_github.png)

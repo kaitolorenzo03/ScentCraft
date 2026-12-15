@@ -92,7 +92,7 @@ resource "azurerm_linux_virtual_machine" "vm" {
 
   admin_ssh_key {
     username   = var.admin_username
-    public_key = file(pathexpand(var.ssh_public_key_path))
+    public_key = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQCnaWwMcwxJeYmitjBRyJK/j5F1+6OGlmOAlekSpO04sOPllnIXws271xXX8z6q1CGtpIpVsuSimTaxrEqk8gz6J4AAfUNe9qR7f6EEDOlwKAuU7++VTFnbeno0c550b9enhlH7aDeRdJ59br5zHHZEgNMJX6aj6tktjDZG6gR6U9g7ilaeazDRneTlIvUi+hID3NWHk2BZ1H3vq3k3skxd4EgEN+VAFSfOmocWrIN7zkFCxDbgvkRySK35K0GlkjZ2CJ+fdHgA6bXukVhHTI8T77HnhGQXQnbxCXacw5wVEcOLAU0ACWLG7ShxAdFwzCG4Q/7Q10+T1WUsoWaHRYwnXLRECUvVmrie9JI9CC+snbck8MbiKmPX9qnibtBs58FSXDQDzqNiYYzhqN69N2DG17N19RUh5Q4Riu/XzlD2t2cNMLfzSuQEAjeyfMq8bRJ5M+geJlXaGyE/Ieyx2mxssyU2iQCFtSgMT9NBeBvNAi2PpHnk8Jnz4CZR+UK/g7BwozSuc2G1WaGtNU0bwfwW9ESL4NQ2mWPwM1c93TK4JLvU1c1AQI83iRFxhNpIIPsbhtDUp6hazSKpmwNuZH8pq8NE0fL9Gjduo8h8/FXhNUAp65s/QMovAYbgmy9ITS63kEoJv2vezKqgUMxzIK4p3nmK5P7YfbGb7dLMwVsBPQ== kaiti@Kaitichi"
   }
 
   os_disk {

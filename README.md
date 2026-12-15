@@ -196,6 +196,8 @@ La infraestructura en la nube de **ScentCraft** se ha definido y gestionado de f
   ![Destrucción de recursos](docs/img/Destroy.png)
 
 
+## Hito 4:
+
 ## Despliegue Continuo (CD), Auditoría de Deriva y Seguridad
 
 ### 1. Arquitectura de Despliegue Automatizado
@@ -214,7 +216,5 @@ El despliegue hacia **Microsoft Azure** (región `spaincentral`) se orquesta de 
   ![CD Success](docs/images/hito4-cd-success.png)
 * **Servicio de Catálogo operativo en Azure (`spaincentral`):**
   ![API Live](docs/images/hito4-api-live.png)
-* **Bloqueo automático ante detección de *Drift* en el firewall:**
-  ![Drift Blocked](docs/images/hito4-drift-blocked.png)
 * **Gestión de secretos en GitHub Actions:**
-  ![GitHub Secrets](docs/images/hito4-github-secrets.png)
+  ![GitHub Secrets](docs/images/5_secretos_github.png)

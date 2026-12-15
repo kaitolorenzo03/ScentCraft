@@ -194,3 +194,27 @@ La infraestructura en la nube de **ScentCraft** se ha definido y gestionado de f
   ![Recursos Azure](docs/img/Recursos2.png)
   - **Destrucción limpia de la infraestructura (`terraform destroy`):**
   ![Destrucción de recursos](docs/img/Destroy.png)
+
+
+## Despliegue Continuo (CD), Auditoría de Deriva y Seguridad
+
+### 1. Arquitectura de Despliegue Automatizado
+El despliegue hacia **Microsoft Azure** (región `spaincentral`) se orquesta de forma declarativa y automatizada mediante **Terraform** y **GitHub Actions** (`.github/workflows/cd.yml`):
+
+* **Patrón Reconciliador (*Drift Audit*):** Antes de aplicar cualquier actualización sobre los contenedores, el pipeline ejecuta `terraform plan -detailed-exitcode` contra el estado remoto almacenado en Azure Storage. Si detecta cambios manuales no declarados en el código (`exit code 2`), el flujo aborta inmediatamente el despliegue para evitar inconsistencias de configuración.
+* **Actualización Continua (*Rolling Update*):** Superada la auditoría, el runner establece conexión segura vía SSH/SCP con la máquina virtual (`Standard_B2ats_v2`), descarga las imágenes verificadas desde **GitHub Container Registry (GHCR)** y actualiza los tres microservicios (`catalog-service`, `recommendation-service` y `user-service`) mediante `compose.prod.yaml`.
+
+### 2. Seguridad, Privacidad y Cumplimiento Normativo (RGPD)
+* **Soberanía del Dato (RGPD):** Toda la infraestructura y los datos persistidos se alojan exclusivamente en la región **`spaincentral` (Madrid, España)**, garantizando el cumplimiento del Reglamento General de Protección de Datos dentro del Espacio Económico Europeo.
+* **Principio de Mínimo Privilegio y Gestión de Secretos:** Ninguna credencial, clave privada ni identificador de suscripción reside en el repositorio. La autenticación frente a Azure se realiza mediante un *Service Principal* con permisos acotados únicamente al grupo de recursos del proyecto, inyectando las variables (`ARM_*` y `SSH_PRIVATE_KEY`) a través de **GitHub Encrypted Secrets**.
+* **Aislamiento de Red:** El *Network Security Group* (`nsg-scentcraft`) restringe el tráfico entrante exclusivamente al puerto `22` (administración SSH mediante clave asimétrica, con autenticación por contraseña deshabilitada) y al rango `8000-8002` para las APIs REST.
+
+### 3. Evidencias de Ejecución
+* **Pipeline de CD y Auditoría de Deriva superada:**
+  ![CD Success](docs/images/hito4-cd-success.png)
+* **Servicio de Catálogo operativo en Azure (`spaincentral`):**
+  ![API Live](docs/images/hito4-api-live.png)
+* **Bloqueo automático ante detección de *Drift* en el firewall:**
+  ![Drift Blocked](docs/images/hito4-drift-blocked.png)
+* **Gestión de secretos en GitHub Actions:**
+  ![GitHub Secrets](docs/images/hito4-github-secrets.png)
